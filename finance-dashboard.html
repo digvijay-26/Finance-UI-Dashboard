@@ -1,0 +1,1111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Finance Dashboard</title>
+    <style>
+      :root {
+        --bg-color: #f4f6f9;
+        --text-color: #333;
+        --header-bg: #2c3e50;
+        --card-bg: white;
+        --sidebar-bg: white;
+        --shadow: rgba(0, 0, 0, 0.1);
+        --income-color: #27ae60;
+        --expense-color: #e74c3c;
+        --button-bg: #3498db;
+        --button-hover: #2980b9;
+      }
+
+      body.dark-mode {
+        --bg-color: #1a1a1a;
+        --text-color: #e0e0e0;
+        --header-bg: #2c2c2c;
+        --card-bg: #2d2d2d;
+        --sidebar-bg: #2d2d2d;
+        --shadow: rgba(0, 0, 0, 0.3);
+        --income-color: #4ade80;
+        --expense-color: #f87171;
+        --button-bg: #3b82f6;
+        --button-hover: #2563eb;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        margin: 0;
+        padding: 0;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        transition:
+          background-color 0.3s ease,
+          color 0.3s ease;
+      }
+      .header {
+        background-color: var(--header-bg);
+        color: white;
+        padding: 20px;
+        text-align: center;
+        position: relative;
+        transition: background-color 0.3s ease;
+      }
+      .header-controls {
+        position: absolute;
+        top: 10px;
+        right: 20px;
+        display: flex;
+        gap: 15px;
+        align-items: center;
+      }
+      .header-controls button {
+        padding: 8px 12px;
+        background-color: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+      }
+      .header-controls button:hover {
+        background-color: rgba(255, 255, 255, 0.3);
+      }
+      .dashboard {
+        display: grid;
+        grid-template-columns: 1fr 3fr;
+        gap: 20px;
+        padding: 20px;
+      }
+      .sidebar {
+        background-color: var(--sidebar-bg);
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px var(--shadow);
+        transition:
+          background-color 0.3s ease,
+          box-shadow 0.3s ease;
+      }
+      .sidebar h3 {
+        margin-top: 0;
+      }
+      .sidebar ul {
+        list-style: none;
+        padding: 0;
+      }
+      .sidebar li {
+        padding: 10px 0;
+        border-bottom: 1px solid #eee;
+        cursor: pointer;
+      }
+      .sidebar li:hover {
+        background-color: #f8f9fa;
+      }
+      .main-content {
+        display: grid;
+        grid-template-rows: auto auto 1fr;
+        gap: 20px;
+      }
+      .overview {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+      }
+      .card {
+        background-color: var(--card-bg);
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px var(--shadow);
+        text-align: center;
+        transition:
+          background-color 0.3s ease,
+          box-shadow 0.3s ease,
+          transform 0.2s ease;
+        animation: fadeInUp 0.6s ease-out;
+      }
+      .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 20px var(--shadow);
+      }
+      .card h3 {
+        margin: 0 0 10px 0;
+        color: #2c3e50;
+      }
+      .card .value {
+        font-size: 2em;
+        font-weight: bold;
+        color: #3498db;
+      }
+      .charts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 20px;
+      }
+      .chart {
+        background-color: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+      .chart h3 {
+        margin-top: 0;
+      }
+      .bar-chart {
+        display: flex;
+        align-items: end;
+        height: 200px;
+        gap: 10px;
+      }
+      .trend-chart {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        min-height: 180px;
+        height: 200px;
+        border: 1px dashed #d1d5db;
+        border-radius: 6px;
+        padding: 8px;
+      }
+      .trend-point {
+        width: 8px;
+        background: linear-gradient(180deg, #1d4ed8, #3b82f6);
+        border-radius: 4px;
+        transition:
+          transform 0.2s ease,
+          background 0.2s ease;
+        position: relative;
+      }
+      .trend-point:hover {
+        transform: translateY(-6px);
+      }
+      .trend-point::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.8);
+        color: #fff;
+        padding: 3px 6px;
+        border-radius: 4px;
+        font-size: 10px;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+      }
+      .trend-point:hover::after {
+        opacity: 1;
+      }
+      .bar {
+        flex: 1;
+        background-color: #3498db;
+        border-radius: 4px 4px 0 0;
+        position: relative;
+        display: flex;
+        align-items: end;
+        justify-content: center;
+        color: white;
+        font-size: 12px;
+        padding-top: 5px;
+      }
+      .transactions {
+        background-color: var(--card-bg);
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px var(--shadow);
+        transition:
+          background-color 0.3s ease,
+          box-shadow 0.3s ease;
+      }
+      .transactions h3 {
+        margin-top: 0;
+      }
+      .transaction {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px 0;
+        border-bottom: 1px solid #eee;
+        transition: background-color 0.2s ease;
+        animation: fadeInUp 0.4s ease-out;
+      }
+      .transaction:hover {
+        background-color: rgba(0, 0, 0, 0.02);
+      }
+      .transaction:last-child {
+        border-bottom: none;
+      }
+      .transaction .amount {
+        font-weight: bold;
+      }
+      .income {
+        color: #27ae60;
+      }
+      .expense {
+        color: #e74c3c;
+      }
+      .insights {
+        background-color: var(--card-bg);
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px var(--shadow);
+        margin-bottom: 20px;
+        transition:
+          background-color 0.3s ease,
+          box-shadow 0.3s ease;
+      }
+      .insights h3 {
+        margin-top: 0;
+      }
+      .transaction-controls {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+      }
+      .transaction-controls input,
+      .transaction-controls select,
+      .transaction-controls button {
+        padding: 8px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+      }
+      .transaction-controls button {
+        background-color: var(--button-bg);
+        color: white;
+        border: none;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+      }
+      .transaction-controls button:hover {
+        background-color: var(--button-hover);
+      }
+      .modal {
+        display: none;
+        position: fixed;
+        z-index: 1;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0, 0, 0, 0.4);
+      }
+      .modal-content {
+        background-color: var(--card-bg);
+        color: var(--text-color);
+        margin: 15% auto;
+        padding: 20px;
+        border: 1px solid #888;
+        width: 80%;
+        max-width: 500px;
+        border-radius: 8px;
+        transition:
+          background-color 0.3s ease,
+          color 0.3s ease;
+      }
+      .close {
+        color: #aaa;
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .close:hover,
+      .close:focus {
+        color: black;
+        text-decoration: none;
+      }
+      .modal form {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+      }
+      .modal label {
+        font-weight: bold;
+      }
+      .modal input,
+      .modal select {
+        padding: 8px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+      }
+      .modal button {
+        padding: 10px;
+        background-color: var(--button-bg);
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+      }
+      .modal button:hover {
+        background-color: var(--button-hover);
+      }
+      @media (max-width: 768px) {
+        .dashboard {
+          grid-template-columns: 1fr;
+        }
+        .main-content {
+          grid-template-rows: auto auto auto auto;
+        }
+        .overview {
+          grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        }
+        .charts {
+          grid-template-columns: 1fr;
+        }
+        .transaction-controls {
+          flex-direction: column;
+        }
+      }
+
+      @keyframes fadeInUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>Finance Dashboard</h1>
+      <p>Track your finances with ease</p>
+      <div class="header-controls">
+        <button id="darkModeToggle" onclick="toggleDarkMode()">
+          🌙 Dark Mode
+        </button>
+        <div class="role-selector">
+          <label for="roleSelect">Role:</label>
+          <select id="roleSelect" onchange="changeRole()">
+            <option value="viewer">Viewer</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="dashboard">
+      <div class="sidebar">
+        <h3>Navigation</h3>
+        <ul>
+          <li onclick="showSection('overview')">Overview</li>
+          <li onclick="showSection('transactions')">Transactions</li>
+          <li onclick="showSection('budget')">Budget</li>
+          <li onclick="showSection('reports')">Reports</li>
+        </ul>
+      </div>
+      <div class="main-content">
+        <div class="overview">
+          <div class="card">
+            <h3>Total Balance</h3>
+            <div class="value" id="totalBalance">$12,345.67</div>
+          </div>
+          <div class="card">
+            <h3>Monthly Income</h3>
+            <div class="value" id="monthlyIncome">$5,000.00</div>
+          </div>
+          <div class="card">
+            <h3>Monthly Expenses</h3>
+            <div class="value" id="monthlyExpenses">$3,200.00</div>
+          </div>
+          <div class="card">
+            <h3>Savings</h3>
+            <div class="value" id="savings">$1,800.00</div>
+          </div>
+        </div>
+        <div class="charts">
+          <div class="chart">
+            <h3>Balance Trend</h3>
+            <div class="trend-chart" id="balanceTrendChart">
+              <!-- Trend points are rendered here -->
+            </div>
+          </div>
+          <div class="chart">
+            <h3>Expenses by Category</h3>
+            <div class="bar-chart" id="expenseChart">
+              <div class="bar" style="height: 60%" data-category="Food">
+                Food<br />$800
+              </div>
+              <div class="bar" style="height: 40%" data-category="Transport">
+                Transport<br />$500
+              </div>
+              <div class="bar" style="height: 80%" data-category="Rent">
+                Rent<br />$1,000
+              </div>
+              <div
+                class="bar"
+                style="height: 30%"
+                data-category="Entertainment"
+              >
+                Entertainment<br />$400
+              </div>
+              <div class="bar" style="height: 50%" data-category="Utilities">
+                Utilities<br />$600
+              </div>
+            </div>
+          </div>
+          <div class="chart">
+            <h3>Income vs Expenses</h3>
+            <div class="bar-chart" id="incomeExpenseChart">
+              <div
+                class="bar"
+                style="height: 100%; background-color: #27ae60"
+                data-category="Income"
+              >
+                Income<br />$5,000
+              </div>
+              <div
+                class="bar"
+                style="height: 64%; background-color: #e74c3c"
+                data-category="Expenses"
+              >
+                Expenses<br />$3,200
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="insights">
+          <h3>Financial Insights</h3>
+          <div id="insightsContent">
+            <p>
+              <strong>Highest Spending Category:</strong>
+              <span id="highestCategory">Rent ($1,000)</span>
+            </p>
+            <p>
+              <strong>Monthly Comparison:</strong> Income exceeds expenses by
+              <span id="comparison">$1,800</span>
+            </p>
+            <p>
+              <strong>Average Transaction:</strong>
+              <span id="avgTransaction">$1,234.56</span>
+            </p>
+            <p>
+              <strong>Expense Ratio:</strong>
+              <span id="expenseRatio">64%</span> of income
+            </p>
+          </div>
+        </div>
+        <div class="transactions">
+          <h3>Transactions</h3>
+          <div class="transaction-controls">
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Search transactions..."
+              oninput="filterTransactions()"
+            />
+            <select id="filterType" onchange="filterTransactions()">
+              <option value="all">All Types</option>
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+            </select>
+            <select id="sortBy" onchange="sortTransactions()">
+              <option value="date">Sort by Date</option>
+              <option value="amount">Sort by Amount</option>
+              <option value="category">Sort by Category</option>
+            </select>
+            <button onclick="exportData('csv')">Export CSV</button>
+            <button onclick="exportData('json')">Export JSON</button>
+            <button
+              id="addTransactionBtn"
+              onclick="showAddTransactionModal()"
+              style="display: none"
+            >
+              Add Transaction
+            </button>
+          </div>
+          <div id="transactionList">
+            <!-- Transactions will be populated here -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Transaction Modal -->
+    <div id="addTransactionModal" class="modal" style="display: none">
+      <div class="modal-content">
+        <span class="close" onclick="closeAddTransactionModal()">&times;</span>
+        <h3>Add New Transaction</h3>
+        <form id="addTransactionForm">
+          <label for="transactionDescription">Description:</label>
+          <input type="text" id="transactionDescription" required />
+
+          <label for="transactionAmount">Amount:</label>
+          <input type="number" id="transactionAmount" step="0.01" required />
+
+          <label for="transactionType">Type:</label>
+          <select id="transactionType" required>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+
+          <label for="transactionCategory">Category:</label>
+          <select id="transactionCategory" required>
+            <option value="Food">Food</option>
+            <option value="Transport">Transport</option>
+            <option value="Rent">Rent</option>
+            <option value="Entertainment">Entertainment</option>
+            <option value="Utilities">Utilities</option>
+            <option value="Salary">Salary</option>
+            <option value="Freelance">Freelance</option>
+            <option value="Other">Other</option>
+          </select>
+
+          <label for="transactionDate">Date:</label>
+          <input type="date" id="transactionDate" required />
+
+          <button type="submit">Add Transaction</button>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      // State management
+      const state = {
+        currentRole: "viewer",
+        transactions: [],
+        filteredTransactions: [],
+        filters: {
+          search: "",
+          type: "all",
+          sortBy: "date",
+        },
+        darkMode: false,
+      };
+
+      // Load data from localStorage
+      function loadFromStorage() {
+        const storedTransactions = localStorage.getItem("financeTransactions");
+        const storedRole = localStorage.getItem("financeRole");
+        const storedDarkMode = localStorage.getItem("financeDarkMode");
+
+        if (storedTransactions) {
+          mockData.transactions = JSON.parse(storedTransactions);
+        }
+        if (storedRole) {
+          state.currentRole = storedRole;
+        }
+        if (storedDarkMode === "true") {
+          state.darkMode = true;
+          document.body.classList.add("dark-mode");
+          document.getElementById("darkModeToggle").textContent =
+            "☀️ Light Mode";
+        }
+      }
+
+      // Save data to localStorage
+      function saveToStorage() {
+        localStorage.setItem(
+          "financeTransactions",
+          JSON.stringify(mockData.transactions),
+        );
+        localStorage.setItem("financeRole", state.currentRole);
+        localStorage.setItem("financeDarkMode", state.darkMode);
+      }
+
+      // Toggle dark mode
+      function toggleDarkMode() {
+        state.darkMode = !state.darkMode;
+        const body = document.body;
+        const toggleBtn = document.getElementById("darkModeToggle");
+
+        if (state.darkMode) {
+          body.classList.add("dark-mode");
+          toggleBtn.textContent = "☀️ Light Mode";
+        } else {
+          body.classList.remove("dark-mode");
+          toggleBtn.textContent = "🌙 Dark Mode";
+        }
+
+        saveToStorage();
+      }
+
+      // Mock data
+      const mockData = {
+        totalBalance: 12345.67,
+        monthlyIncome: 5000.0,
+        monthlyExpenses: 3200.0,
+        savings: 1800.0,
+        expenses: [
+          { category: "Food", amount: 800 },
+          { category: "Transport", amount: 500 },
+          { category: "Rent", amount: 1000 },
+          { category: "Entertainment", amount: 400 },
+          { category: "Utilities", amount: 600 },
+        ],
+        transactions: [
+          {
+            id: 1,
+            description: "Grocery Store",
+            amount: -45.67,
+            date: "2024-04-03",
+            category: "Food",
+            type: "expense",
+          },
+          {
+            id: 2,
+            description: "Salary Deposit",
+            amount: 5000.0,
+            date: "2024-04-02",
+            category: "Salary",
+            type: "income",
+          },
+          {
+            id: 3,
+            description: "Electric Bill",
+            amount: -120.0,
+            date: "2024-04-01",
+            category: "Utilities",
+            type: "expense",
+          },
+          {
+            id: 4,
+            description: "Freelance Payment",
+            amount: 800.0,
+            date: "2024-03-31",
+            category: "Freelance",
+            type: "income",
+          },
+          {
+            id: 5,
+            description: "Gas Station",
+            amount: -50.0,
+            date: "2024-03-30",
+            category: "Transport",
+            type: "expense",
+          },
+          {
+            id: 6,
+            description: "Movie Tickets",
+            amount: -25.0,
+            date: "2024-03-29",
+            category: "Entertainment",
+            type: "expense",
+          },
+          {
+            id: 7,
+            description: "Rent Payment",
+            amount: -1000.0,
+            date: "2024-03-28",
+            category: "Rent",
+            type: "expense",
+          },
+        ],
+      };
+
+      // Function to format currency
+      function formatCurrency(amount) {
+        return new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+        }).format(amount);
+      }
+
+      // Function to update overview cards
+      function updateOverview() {
+        let totalIncome = 0;
+        let totalExpenses = 0;
+
+        mockData.transactions.forEach((transaction) => {
+          if (transaction.type === "income") {
+            totalIncome += transaction.amount;
+          } else {
+            totalExpenses += Math.abs(transaction.amount);
+          }
+        });
+
+        mockData.monthlyIncome = totalIncome;
+        mockData.monthlyExpenses = totalExpenses;
+        mockData.savings = totalIncome - totalExpenses;
+        mockData.totalBalance = mockData.savings + 10000; // Assuming some base balance
+
+        document.getElementById("totalBalance").textContent = formatCurrency(
+          mockData.totalBalance,
+        );
+        document.getElementById("monthlyIncome").textContent = formatCurrency(
+          mockData.monthlyIncome,
+        );
+        document.getElementById("monthlyExpenses").textContent = formatCurrency(
+          mockData.monthlyExpenses,
+        );
+        document.getElementById("savings").textContent = formatCurrency(
+          mockData.savings,
+        );
+      }
+
+      // Function to update expense chart
+      function updateExpenseChart() {
+        const expensesByCategory = {};
+        mockData.transactions.forEach((transaction) => {
+          if (transaction.type === "expense") {
+            expensesByCategory[transaction.category] =
+              (expensesByCategory[transaction.category] || 0) +
+              Math.abs(transaction.amount);
+          }
+        });
+
+        const categories = Object.keys(expensesByCategory);
+        if (categories.length === 0) {
+          document.getElementById("expenseChart").innerHTML =
+            "<p>No expense data available.</p>";
+          return;
+        }
+
+        const maxExpense = Math.max(...Object.values(expensesByCategory));
+        const chart = document.getElementById("expenseChart");
+        chart.innerHTML = categories
+          .map((category) => {
+            const height = (expensesByCategory[category] / maxExpense) * 100;
+            return `<div class="bar" style="height: ${height}%;" data-category="${category}">${category}<br>${formatCurrency(expensesByCategory[category])}</div>`;
+          })
+          .join("");
+      }
+
+      // Function to update income vs expense chart
+      function updateIncomeExpenseChart() {
+        const chart = document.getElementById("incomeExpenseChart");
+        const maxValue = Math.max(
+          mockData.monthlyIncome,
+          mockData.monthlyExpenses,
+        );
+        const incomeHeight = (mockData.monthlyIncome / maxValue) * 100;
+        const expenseHeight = (mockData.monthlyExpenses / maxValue) * 100;
+        chart.innerHTML = `
+                <div class="bar" style="height: ${incomeHeight}%; background-color: #27ae60;" data-category="Income">Income<br>${formatCurrency(mockData.monthlyIncome)}</div>
+                <div class="bar" style="height: ${expenseHeight}%; background-color: #e74c3c;" data-category="Expenses">Expenses<br>${formatCurrency(mockData.monthlyExpenses)}</div>
+            `;
+      }
+
+      // Function to update balance trend chart
+      function updateBalanceTrendChart() {
+        const chart = document.getElementById("balanceTrendChart");
+        const sorted = [...mockData.transactions].sort(
+          (a, b) => new Date(a.date) - new Date(b.date),
+        );
+        if (sorted.length === 0) {
+          chart.innerHTML = "<p>No transaction history.</p>";
+          return;
+        }
+
+        const baseline = 10000;
+        let balance = baseline;
+        const points = [];
+        points.push({ date: sorted[0].date, balance });
+
+        sorted.forEach((txn) => {
+          balance += txn.amount;
+          points.push({ date: txn.date, balance });
+        });
+
+        const balances = points.map((p) => p.balance);
+        const minBalance = Math.min(...balances);
+        const maxBalance = Math.max(...balances);
+        const range = maxBalance - minBalance || 1;
+
+        chart.innerHTML = points
+          .map((p) => {
+            const height = ((p.balance - minBalance) / range) * 100;
+            return `<div class="trend-point" style="height: ${height}%" data-tooltip="${formatDate(p.date)}: ${formatCurrency(p.balance)}"></div>`;
+          })
+          .join("");
+      }
+
+      // Function to update transactions
+      function updateTransactions() {
+        const list = document.getElementById("transactionList");
+        const transactionsToShow =
+          state.filteredTransactions.length > 0
+            ? state.filteredTransactions
+            : mockData.transactions;
+        if (transactionsToShow.length === 0) {
+          list.innerHTML = "<p>No transactions found.</p>";
+          return;
+        }
+        list.innerHTML = transactionsToShow
+          .map((transaction) => {
+            const amountClass =
+              transaction.type === "income" ? "income" : "expense";
+            const sign = transaction.type === "income" ? "+" : "";
+            return `
+                    <div class="transaction">
+                        <div class="transaction-details">
+                            <div class="transaction-description">${transaction.description}</div>
+                            <div class="transaction-meta">${formatDate(transaction.date)} • ${transaction.category} • ${transaction.type}</div>
+                        </div>
+                        <div class="amount ${amountClass}">${sign}${formatCurrency(Math.abs(transaction.amount))}</div>
+                        ${state.currentRole === "admin" ? `<button onclick="editTransaction(${transaction.id})">Edit</button>` : ""}
+                    </div>
+                `;
+          })
+          .join("");
+      }
+
+      // Function to show different sections (placeholder for navigation)
+      function showSection(section) {
+        alert(
+          `Navigating to ${section} section. This is a placeholder for more complex navigation.`,
+        );
+      }
+
+      // Function to change role
+      function changeRole() {
+        const roleSelect = document.getElementById("roleSelect");
+        state.currentRole = roleSelect.value;
+        saveToStorage();
+        updateRoleUI();
+        updateTransactions();
+      }
+
+      // Function to update role-based UI
+      function updateRoleUI() {
+        const addBtn = document.getElementById("addTransactionBtn");
+        if (state.currentRole === "admin") {
+          addBtn.style.display = "inline-block";
+        } else {
+          addBtn.style.display = "none";
+        }
+      }
+
+      // Function to format date
+      function formatDate(dateString) {
+        const date = new Date(dateString);
+        return date.toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
+      }
+
+      // Function to filter transactions
+      function filterTransactions() {
+        const searchTerm = document
+          .getElementById("searchInput")
+          .value.toLowerCase();
+        const typeFilter = document.getElementById("filterType").value;
+
+        state.filteredTransactions = mockData.transactions.filter(
+          (transaction) => {
+            const matchesSearch =
+              transaction.description.toLowerCase().includes(searchTerm) ||
+              transaction.category.toLowerCase().includes(searchTerm);
+            const matchesType =
+              typeFilter === "all" || transaction.type === typeFilter;
+            return matchesSearch && matchesType;
+          },
+        );
+
+        sortTransactions();
+        updateTransactions();
+      }
+
+      // Function to sort transactions
+      function sortTransactions() {
+        const sortBy = document.getElementById("sortBy").value;
+        const transactions =
+          state.filteredTransactions.length > 0
+            ? state.filteredTransactions
+            : mockData.transactions;
+
+        transactions.sort((a, b) => {
+          switch (sortBy) {
+            case "date":
+              return new Date(b.date) - new Date(a.date);
+            case "amount":
+              return Math.abs(b.amount) - Math.abs(a.amount);
+            case "category":
+              return a.category.localeCompare(b.category);
+            default:
+              return 0;
+          }
+        });
+
+        if (state.filteredTransactions.length > 0) {
+          state.filteredTransactions = transactions;
+        } else {
+          mockData.transactions = transactions;
+        }
+      }
+
+      // Function to update insights
+      function updateInsights() {
+        const expensesByCategory = {};
+        let totalIncome = 0;
+        let totalExpenses = 0;
+
+        mockData.transactions.forEach((transaction) => {
+          if (transaction.type === "income") {
+            totalIncome += transaction.amount;
+          } else {
+            totalExpenses += Math.abs(transaction.amount);
+            expensesByCategory[transaction.category] =
+              (expensesByCategory[transaction.category] || 0) +
+              Math.abs(transaction.amount);
+          }
+        });
+
+        // Highest spending category
+        const highestCategory = Object.keys(expensesByCategory).reduce(
+          (a, b) => (expensesByCategory[a] > expensesByCategory[b] ? a : b),
+          "",
+        );
+
+        // Monthly comparison
+        const comparison = totalIncome - totalExpenses;
+
+        // Average transaction
+        const avgTransaction =
+          mockData.transactions.length > 0
+            ? mockData.transactions.reduce(
+                (sum, t) => sum + Math.abs(t.amount),
+                0,
+              ) / mockData.transactions.length
+            : 0;
+
+        // Expense ratio
+        const expenseRatio =
+          totalIncome > 0
+            ? ((totalExpenses / totalIncome) * 100).toFixed(1)
+            : 0;
+
+        document.getElementById("highestCategory").textContent =
+          `${highestCategory} (${formatCurrency(expensesByCategory[highestCategory] || 0)})`;
+        document.getElementById("comparison").textContent =
+          formatCurrency(comparison);
+        document.getElementById("avgTransaction").textContent =
+          formatCurrency(avgTransaction);
+        document.getElementById("expenseRatio").textContent =
+          `${expenseRatio}%`;
+      }
+
+      // Function to show add transaction modal
+      function showAddTransactionModal() {
+        if (state.currentRole !== "admin") return;
+        document.getElementById("addTransactionModal").style.display = "block";
+        document.getElementById("transactionDate").valueAsDate = new Date();
+      }
+
+      // Function to close add transaction modal
+      function closeAddTransactionModal() {
+        document.getElementById("addTransactionModal").style.display = "none";
+        document.getElementById("addTransactionForm").reset();
+      }
+
+      // Function to add transaction
+      function addTransaction(event) {
+        event.preventDefault();
+        if (state.currentRole !== "admin") return;
+
+        const description = document.getElementById(
+          "transactionDescription",
+        ).value;
+        const amount = parseFloat(
+          document.getElementById("transactionAmount").value,
+        );
+        const type = document.getElementById("transactionType").value;
+        const category = document.getElementById("transactionCategory").value;
+        const date = document.getElementById("transactionDate").value;
+
+        const newTransaction = {
+          id: Date.now(),
+          description,
+          amount: type === "income" ? amount : -amount,
+          date,
+          category,
+          type,
+        };
+
+        mockData.transactions.unshift(newTransaction);
+        saveToStorage();
+        updateInsights();
+        updateOverview();
+        updateExpenseChart();
+        updateIncomeExpenseChart();
+        updateBalanceTrendChart();
+        filterTransactions();
+        closeAddTransactionModal();
+      }
+
+      // Function to edit transaction (placeholder)
+      function editTransaction(id) {
+        alert(`Edit transaction ${id} - Feature not implemented in this demo`);
+      }
+
+      // Function to export data
+      function exportData(format) {
+        const transactions = mockData.transactions;
+        let data, filename, mimeType;
+
+        if (format === "csv") {
+          // Create CSV
+          const headers = [
+            "ID",
+            "Description",
+            "Amount",
+            "Date",
+            "Category",
+            "Type",
+          ];
+          const csvContent = [
+            headers.join(","),
+            ...transactions.map((t) =>
+              [
+                t.id,
+                `"${t.description}"`,
+                t.amount,
+                t.date,
+                t.category,
+                t.type,
+              ].join(","),
+            ),
+          ].join("\n");
+
+          data = csvContent;
+          filename = "transactions.csv";
+          mimeType = "text/csv";
+        } else if (format === "json") {
+          data = JSON.stringify(transactions, null, 2);
+          filename = "transactions.json";
+          mimeType = "application/json";
+        }
+
+        // Create and trigger download
+        const blob = new Blob([data], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // Initialize the dashboard
+      function initDashboard() {
+        loadFromStorage();
+        state.transactions = [...mockData.transactions];
+        document.getElementById("roleSelect").value = state.currentRole;
+        updateRoleUI();
+        updateOverview();
+        updateExpenseChart();
+        updateIncomeExpenseChart();
+        updateBalanceTrendChart();
+        updateInsights();
+        filterTransactions();
+        updateTransactions();
+
+        // Add form submit handler
+        document
+          .getElementById("addTransactionForm")
+          .addEventListener("submit", addTransaction);
+      }
+
+      // Run initialization when the page loads
+      window.onload = initDashboard;
+    </script>
+  </body>
+</html>
